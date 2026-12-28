@@ -27,6 +27,10 @@ def _not_found(product_id: int) -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, f"Product {product_id} not found")
 
 
+def _insufficient_stock() -> HTTPException:
+    return HTTPException(status.HTTP_409_CONFLICT, "Not enough available stock")
+
+
 @router.post("", response_model=ProductRead, status_code=status.HTTP_201_CREATED)
 def create_product(payload: ProductCreate, session: SessionDep) -> ProductRead:
     try:
@@ -82,6 +86,8 @@ def adjust_stock(product_id: int, payload: StockAdjustment, session: SessionDep)
         product = inventory.adjust_stock(session, product_id, payload.delta)
     except ProductNotFoundError as exc:
         raise _not_found(product_id) from exc
+    except InsufficientStockError as exc:
+        raise _insufficient_stock() from exc
     return inventory.to_read_model(product)
 
 
@@ -92,5 +98,5 @@ def reserve_stock(product_id: int, payload: Reservation, session: SessionDep) ->
     except ProductNotFoundError as exc:
         raise _not_found(product_id) from exc
     except InsufficientStockError as exc:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Not enough available stock") from exc
+        raise _insufficient_stock() from exc
     return inventory.to_read_model(product)

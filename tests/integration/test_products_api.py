@@ -85,3 +85,54 @@ def test_search_by_name_fragment(client):
 def test_openapi_docs_available(client):
     assert client.get("/docs").status_code == 200
     assert "/products" in client.get("/openapi.json").json()["paths"]
+
+
+def _stock(product):
+    return product["quantity"], product["reserved"], product["available"]
+
+
+def _reserve(client, product_id, quantity):
+    return client.post(f"/products/{product_id}/reserve", json={"quantity": quantity})
+
+
+def test_reservation_reduces_only_available(client):
+    created = _create(client)
+    response = _reserve(client, created["id"], 3)
+    assert response.status_code == 200
+    assert _stock(response.json()) == (10, 3, 7)
+
+
+def test_multiple_reservations_accumulate(client):
+    created = _create(client)
+    assert _stock(_reserve(client, created["id"], 3).json()) == (10, 3, 7)
+    assert _stock(_reserve(client, created["id"], 4).json()) == (10, 7, 3)
+
+
+def test_every_endpoint_reports_available_after_reservation(client):
+    url = f"/products/{_create(client)['id']}"
+    client.post(f"{url}/reserve", json={"quantity": 3})
+
+    assert _stock(client.get(url).json()) == (10, 3, 7)
+    assert _stock(client.get("/products").json()[0]) == (10, 3, 7)
+    assert _stock(client.get("/products/search", params={"q": "Widget"}).json()[0]) == (10, 3, 7)
+    assert _stock(client.patch(url, json={"price": 6.5}).json()) == (10, 3, 7)
+    assert _stock(client.post(f"{url}/stock", json={"delta": 5}).json()) == (15, 3, 12)
+
+
+def test_rejected_reservation_leaves_product_unchanged(client):
+    created = _create(client)
+    _reserve(client, created["id"], 3)
+
+    assert _reserve(client, created["id"], 8).status_code == 409
+    assert _stock(client.get(f"/products/{created['id']}").json()) == (10, 3, 7)
+
+
+def test_removing_reserved_units_returns_409(client):
+    created = _create(client)
+    _reserve(client, created["id"], 4)
+
+    response = client.post(f"/products/{created['id']}/stock", json={"delta": -7})
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Not enough available stock"
+    assert _stock(client.get(f"/products/{created['id']}").json()) == (10, 4, 6)
