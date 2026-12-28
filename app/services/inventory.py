@@ -27,6 +27,12 @@ def available_stock(product: Product) -> int:
     return product.quantity - product.reserved
 
 
+def _require_available(product: Product, units: int) -> None:
+    """Raise unless `units` can be taken out of the available stock."""
+    if units > available_stock(product):
+        raise InsufficientStockError(product.id)
+
+
 def to_read_model(product: Product) -> ProductRead:
     return ProductRead.model_validate(
         {
@@ -84,6 +90,8 @@ def delete_product(session: Session, product_id: int) -> None:
 
 def adjust_stock(session: Session, product_id: int, delta: int) -> Product:
     product = get_product(session, product_id)
+    if delta < 0:
+        _require_available(product, -delta)
     product.quantity += delta
     session.commit()
     session.refresh(product)
@@ -92,9 +100,7 @@ def adjust_stock(session: Session, product_id: int, delta: int) -> Product:
 
 def reserve_stock(session: Session, product_id: int, quantity: int) -> Product:
     product = get_product(session, product_id)
-    if quantity > available_stock(product):
-        raise InsufficientStockError(product_id)
-    product.quantity -= quantity
+    _require_available(product, quantity)
     product.reserved += quantity
     session.commit()
     session.refresh(product)

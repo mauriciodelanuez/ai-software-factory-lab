@@ -56,3 +56,58 @@ def test_delete_product_removes_it(session):
     inventory.delete_product(session, product.id)
     with pytest.raises(inventory.ProductNotFoundError):
         inventory.get_product(session, product.id)
+
+
+def test_single_reservation_keeps_quantity(session):
+    product = _create(session, quantity=10)
+
+    reserved = inventory.reserve_stock(session, product.id, 3)
+
+    assert (reserved.quantity, reserved.reserved) == (10, 3)
+    assert inventory.available_stock(reserved) == 7
+
+
+def test_multiple_reservations_accumulate_until_nothing_is_available(session):
+    product = _create(session, quantity=10)
+    for units in (3, 4, 3):
+        inventory.reserve_stock(session, product.id, units)
+
+    with pytest.raises(inventory.InsufficientStockError):
+        inventory.reserve_stock(session, product.id, 1)
+
+    session.expire_all()
+    stored = inventory.get_product(session, product.id)
+    assert (stored.quantity, stored.reserved) == (10, 10)
+    assert inventory.available_stock(stored) == 0
+
+
+def test_adjust_stock_cannot_remove_reserved_units(session):
+    product = _create(session, quantity=10)
+    inventory.reserve_stock(session, product.id, 4)
+
+    with pytest.raises(inventory.InsufficientStockError):
+        inventory.adjust_stock(session, product.id, -7)
+
+    session.expire_all()
+    stored = inventory.get_product(session, product.id)
+    assert (stored.quantity, stored.reserved) == (10, 4)
+
+
+def test_adjust_stock_can_remove_every_available_unit(session):
+    product = _create(session, quantity=10)
+    inventory.reserve_stock(session, product.id, 4)
+
+    adjusted = inventory.adjust_stock(session, product.id, -6)
+
+    assert (adjusted.quantity, adjusted.reserved) == (4, 4)
+    assert inventory.available_stock(adjusted) == 0
+
+
+def test_adjust_stock_can_restock_a_product_with_negative_available(session):
+    product = _create(session, quantity=4)
+    product.reserved = 6  # left by the old reservation bug; unreachable through the service now
+    session.commit()
+
+    adjusted = inventory.adjust_stock(session, product.id, 1)
+
+    assert (adjusted.quantity, adjusted.reserved) == (5, 6)
