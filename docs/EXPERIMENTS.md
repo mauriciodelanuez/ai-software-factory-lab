@@ -3,9 +3,9 @@
 | Id | Descripción | Estado |
 |----|-------------|--------|
 | A | Un bug simple, ciclo de vida completo | **Completado** el 2026-12-28 con la issue #1 (ver [RESULTS.md](RESULTS.md#experimento-a)) |
-| A2 | Issue ya resuelta de paso (#2): ¿lo detecta el factory? | En curso |
+| A2 | Issue ya resuelta de paso (#2): ¿lo detecta el factory? | **Completado** el 2026-12-28: lo detectó y redujo el alcance a tests (ver [RESULTS.md](RESULTS.md#experimento-a2)) |
 | B | Varias issues independientes, ejecución en paralelo | Pendiente |
-| C | Cambio que falla un test inicialmente, bucle de corrección | Observado de forma natural en A (1 vuelta); pendiente de forzarlo |
+| C | Cambio que falla un test inicialmente, bucle de corrección | Observado de forma natural en A y A2 (1 vuelta cada uno); pendiente de forzarlo |
 | D | Issue nueva con el sistema en marcha, intake automático | Pendiente (nivel 2) |
 | E | Issue ambigua o fuera de alcance, escalado | Pendiente |
 | F | Merge automático controlado y cierre de issue | Pendiente (nivel 4) |
