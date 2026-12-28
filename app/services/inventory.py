@@ -1,4 +1,4 @@
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -108,6 +108,9 @@ def reserve_stock(session: Session, product_id: int, quantity: int) -> Product:
 
 
 def search_products(session: Session, query: str) -> list[Product]:
-    pattern = f"%{query}%"
-    stmt = select(Product).where(or_(Product.name.like(pattern), Product.sku == query))
-    return list(session.scalars(stmt))
+    """Products whose name or SKU contains `query`, ignoring case, ordered by name."""
+    # Compared in Python because SQLite only folds the case of ASCII letters.
+    needle = query.casefold()
+    products = session.scalars(select(Product).order_by(Product.id))
+    matches = [p for p in products if needle in p.name.casefold() or needle in p.sku.casefold()]
+    return sorted(matches, key=lambda p: p.name.casefold())
