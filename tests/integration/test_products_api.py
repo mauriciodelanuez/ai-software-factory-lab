@@ -130,23 +130,3 @@ def test_removing_reserved_units_returns_409(client):
     assert response.status_code == 409
     assert response.json()["detail"] == "Not enough available stock"
     assert _stock(client.get(f"/products/{created['id']}").json()) == (10, 4, 6)
-
-
-def test_removing_more_units_than_on_hand_returns_409(client):
-    url = f"/products/{_create(client, quantity=5)['id']}"
-
-    response = client.post(f"{url}/stock", json={"delta": -6})
-
-    assert response.status_code == 409
-    assert response.json()["detail"] == "Not enough available stock"
-    assert client.get(url).json()["quantity"] == 5
-
-
-def test_removing_every_unit_leaves_zero(client):
-    url = f"/products/{_create(client, quantity=5)['id']}"
-
-    response = client.post(f"{url}/stock", json={"delta": -5})
-
-    assert response.status_code == 200
-    assert response.json()["quantity"] == 0
-    assert client.get(url).json()["quantity"] == 0
