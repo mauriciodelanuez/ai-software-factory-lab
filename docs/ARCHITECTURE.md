@@ -37,6 +37,29 @@ Conceptos de stock:
 - `reserved`: unidades reservadas para pedidos pendientes.
 - `available`: unidades que aún se pueden vender o reservar.
 
+## Controles de seguridad
+
+| Control | Dónde | Qué impide | Verificado |
+|---------|-------|------------|------------|
+| Token fine-grained sin "Workflows" | GitHub | Que el factory modifique `.github/workflows/` | Push rechazado: *refusing to allow a Personal Access Token to create or update workflow* |
+| Token sin "Administration" | GitHub | Cambiar ajustes, webhooks o secretos del repo | `hooks` y `actions/secrets` → 403 |
+| Protección de `main` (check `lint-and-test` obligatorio, rama al día, también para admins, sin force-push ni borrado) | GitHub | Fusionar con el CI en rojo o escribir directamente en `main` | Push directo rechazado: *GH006 Protected branch update failed* |
+| Límites de interacción `collaborators_only` (hasta 2027-06-28) | GitHub | Que terceros abran issues, comenten o abran PRs en el repo público | Configurado vía API |
+| `--labellers mauriciodelanuez` y entrada por etiqueta desactivada (nivel 1) | Archon | Que otros encarguen trabajo con etiquetas | `archon event list` |
+| `land_gate` en `shadow` | Archon | Fusiones sin aprobación humana | Ajuste por defecto |
+| `concurrency.runs: 1` | Archon (`~/.archon/config.yaml`) | Varias ejecuciones simultáneas consumiendo cuota | `archon doctor` |
+| Tests de aceptación fuera del repo | Windows (`lab-ops/`) | Que los agentes adapten la validación a su solución | Pendiente: WSL aún puede leer `/mnt/c` |
+
+**Por qué el repositorio es público.** Con una cuenta gratuita, un repo privado no admite protección
+de ramas y un token fine-grained no puede leer el resultado del CI. Como repo público ambas cosas
+funcionan; el riesgo de contenido malicioso de terceros (prompt injection) se acota con los límites
+de interacción. El código es de prueba y no contiene nada de Tecbrain. Una instalación real usaría un
+repo privado con plan de pago y una GitHub App.
+
+**Limitación conocida.** El token actúa como la cuenta del propietario: en GitHub las acciones del
+factory y las humanas aparecen con el mismo usuario. La atribución se obtiene de los registros de
+Archon.
+
 ## Controles de calidad
 
 - CI de GitHub Actions (`.github/workflows/ci.yml`): ruff check, ruff format,

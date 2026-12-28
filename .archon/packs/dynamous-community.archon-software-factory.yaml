@@ -1,0 +1,8 @@
+# Project settings for the Archon Software Factory pack.
+# Read by every factory run from its own checkout of the remote branch.
+# land_gate is deliberately left unset (default: shadow): an operator decides
+# every merge, and the gate only reports what the land policy would have done.
+settings:
+  test_policy: .archon/factory/policy/tests.md
+  land_policy: .archon/factory/policy/land.md
+  in_work_label: "status:in-progress"
