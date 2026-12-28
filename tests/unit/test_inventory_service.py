@@ -130,3 +130,36 @@ def test_adjust_stock_can_remove_every_unit(session):
 
     session.expire_all()
     assert inventory.get_product(session, product.id).quantity == 0
+
+
+def _search(session, query):
+    return [p.sku for p in inventory.search_products(session, query)]
+
+
+def test_search_matches_part_of_name_or_sku_ignoring_case(session):
+    _create(session, sku="WID-001", name="Blue Widget")
+    _create(session, sku="WID-002", name="red widget")
+    _create(session, sku="GAD-010", name="Gadget Pro")
+    _create(session, sku="CUP-001", name="CAFÉ")
+
+    assert _search(session, "wid-00") == ["WID-001", "WID-002"]
+    assert _search(session, "gad-010") == ["GAD-010"]
+    assert _search(session, "café") == ["CUP-001"]
+
+
+def test_search_treats_like_wildcards_as_text(session):
+    _create(session, sku="A", name="Widget")
+    _create(session, sku="B", name="50% Off")
+    _create(session, sku="C", name="snake_case")
+
+    assert _search(session, "%") == ["B"]
+    assert _search(session, "_") == ["C"]
+
+
+def test_search_orders_by_name_ignoring_case_then_by_id(session):
+    _create(session, sku="C", name="cherry item")
+    _create(session, sku="B", name="Banana item")
+    _create(session, sku="A1", name="apple item")
+    _create(session, sku="A2", name="Apple item")
+
+    assert _search(session, "item") == ["A1", "A2", "B", "C"]

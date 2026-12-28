@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from pydantic import StringConstraints
 from sqlalchemy.orm import Session
 
 from app.database.session import get_session
@@ -49,7 +50,10 @@ def list_products(session: SessionDep) -> list[ProductRead]:
 
 @router.get("/search", response_model=list[ProductRead])
 def search_products(
-    session: SessionDep, q: Annotated[str, Query(min_length=1, max_length=100)]
+    session: SessionDep,
+    q: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100), Query()
+    ],
 ) -> list[ProductRead]:
     return [inventory.to_read_model(p) for p in inventory.search_products(session, q)]
 

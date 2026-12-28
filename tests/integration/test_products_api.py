@@ -130,3 +130,22 @@ def test_removing_reserved_units_returns_409(client):
     assert response.status_code == 409
     assert response.json()["detail"] == "Not enough available stock"
     assert _stock(client.get(f"/products/{created['id']}").json()) == (10, 4, 6)
+
+
+def test_search_trims_the_query(client):
+    _create(client, sku="GAD-010", name="Gadget Pro")
+
+    response = client.get("/products/search", params={"q": "  gadget  "})
+
+    assert response.status_code == 200
+    assert [p["sku"] for p in response.json()] == ["GAD-010"]
+
+
+def test_search_with_blank_query_returns_422(client):
+    assert client.get("/products/search", params={"q": "   "}).status_code == 422
+
+
+def test_search_limits_the_length_of_the_trimmed_query(client):
+    response = client.get("/products/search", params={"q": f"  {'x' * 100}  "})
+
+    assert response.status_code == 200
