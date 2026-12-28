@@ -13,9 +13,13 @@ Host: Windows 11 con WSL2 (2.7.14, kernel 6.18.33) y Ubuntu 24.04.5 LTS, con sys
 | uv | 0.14.0 | `~/.local/bin` | instalador oficial de Astral |
 | Bun | 1.5.0 | `~/.bun/bin` (enlace en `~/.local/bin`) | instalador oficial de bun.sh |
 | Claude Code | 2.1.358 | `~/.local/bin` | instalador oficial de Anthropic |
-| Archon CLI | v0.20.2 (binario) | `~/.local/bin` | `archon.diy/install` + `--providers claude` |
+| Archon CLI | v0.21.0 (binario) | `~/.local/bin` | `archon.diy/install` + `--providers claude`; actualizado con `archon update` el 2026-12-28 |
+| Plugin `provider-claude` | v0.21.0 | `~/.archon/plugins` | `archon provider add claude` |
+| Plugin `forge-github` | v0.21.0 | `~/.archon/plugins` | `archon plugin add coleam00/Archon/plugins/forge-github` |
+| Pack `archon-software-factory` | commit `f71bde0` (requiere Archon ≥ 0.21.0) | `~/.archon/plugins/packs` | `archon plugin add dynamous-community/archon-software-factory` |
+| Skills `archon-cli` y `archon-software-factory` | con Archon 0.21.0 | `~/.claude/skills`, `~/.agents/skills` | `archon skill add ~` y `archon skill add --pack ... ~` |
 
-`archon doctor` → "All checks passed".
+`archon doctor` → "All checks passed" (ejecutado desde el checkout del proyecto).
 
 ## Pasos
 
@@ -36,8 +40,14 @@ Host: Windows 11 con WSL2 (2.7.14, kernel 6.18.33) y Ubuntu 24.04.5 LTS, con sys
 - **Claude**: suscripción Pro de claude.ai vía `claude` / `/login`. No se usa API key.
 - **GitHub (administración)**: `gh` en Windows con la cuenta del propietario. Solo para
   tareas humanas (crear el repo, ajustes, push inicial).
-- **GitHub (factory)**: token fine-grained limitado a este repositorio, sin permiso
-  "Workflows" ni "Administration". Pendiente de crear (fase 5).
+- **GitHub (factory)**: token fine-grained (`archon-factory-lab`, 30 días) limitado a este
+  repositorio y guardado en el `gh` de Ubuntu (`gh auth login --with-token` + `gh auth setup-git`).
+  Permisos: Contents, Issues y Pull requests de lectura/escritura; Actions y Commit statuses de
+  lectura; **sin** Workflows ni Administration. Archon lo resuelve en este orden: `GH_TOKEN`,
+  `GITHUB_TOKEN`, login de `gh` (`credentialSource: gh auth token`).
+- Los tokens fine-grained **no pueden leer check runs en repositorios privados** (el permiso
+  "Checks" solo existe para tokens clásicos y GitHub Apps). Por eso el repositorio es público;
+  ver [ARCHITECTURE.md](ARCHITECTURE.md#controles-de-seguridad).
 
 ## Aplicación
 
