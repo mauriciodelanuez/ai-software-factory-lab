@@ -39,6 +39,16 @@ Las respuestas ya dadas se registran en [`.archon/factory/policy/rulings.md`](..
 
 ## Cómo encargar una issue (nivel 1)
 
+Una sola vez por instalación (Archon 0.21 lo exige antes del primer encargo; la guía del pack, escrita
+para 0.20, dice que no hace falta):
+
+```bash
+archon project add --path ~/dev/ai-software-factory-lab
+```
+
+La consola (`ARCHON_TRIGGER_HOST=MSI archon serve`, <http://localhost:3090/console>) también hace
+de vigilante del CI. Solo responde a navegadores: una petición sin `Accept: text/html` recibe 404.
+
 ```bash
 cd ~/dev/ai-software-factory-lab
 archon item order --url https://github.com/mauriciodelanuez/ai-software-factory-lab/issues/<n>
