@@ -90,7 +90,8 @@ def delete_product(session: Session, product_id: int) -> None:
 
 def adjust_stock(session: Session, product_id: int, delta: int) -> Product:
     product = get_product(session, product_id)
-    _require_available(product, -delta)
+    if delta < 0:
+        _require_available(product, -delta)
     product.quantity += delta
     session.commit()
     session.refresh(product)

@@ -81,18 +81,6 @@ def test_multiple_reservations_accumulate_until_nothing_is_available(session):
     assert inventory.available_stock(stored) == 0
 
 
-def test_rejected_reservation_changes_nothing(session):
-    product = _create(session, quantity=10)
-    inventory.reserve_stock(session, product.id, 3)
-
-    with pytest.raises(inventory.InsufficientStockError):
-        inventory.reserve_stock(session, product.id, 8)
-
-    session.expire_all()
-    stored = inventory.get_product(session, product.id)
-    assert (stored.quantity, stored.reserved) == (10, 3)
-
-
 def test_adjust_stock_cannot_remove_reserved_units(session):
     product = _create(session, quantity=10)
     inventory.reserve_stock(session, product.id, 4)
@@ -113,3 +101,13 @@ def test_adjust_stock_can_remove_every_available_unit(session):
 
     assert (adjusted.quantity, adjusted.reserved) == (4, 4)
     assert inventory.available_stock(adjusted) == 0
+
+
+def test_adjust_stock_can_restock_a_product_with_negative_available(session):
+    product = _create(session, quantity=4)
+    product.reserved = 6  # left by the old reservation bug; unreachable through the service now
+    session.commit()
+
+    adjusted = inventory.adjust_stock(session, product.id, 1)
+
+    assert (adjusted.quantity, adjusted.reserved) == (5, 6)

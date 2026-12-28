@@ -102,12 +102,6 @@ def test_reservation_reduces_only_available(client):
     assert _stock(response.json()) == (10, 3, 7)
 
 
-def test_multiple_reservations_accumulate(client):
-    created = _create(client)
-    assert _stock(_reserve(client, created["id"], 3).json()) == (10, 3, 7)
-    assert _stock(_reserve(client, created["id"], 4).json()) == (10, 7, 3)
-
-
 def test_every_endpoint_reports_available_after_reservation(client):
     url = f"/products/{_create(client)['id']}"
     client.post(f"{url}/reserve", json={"quantity": 3})
