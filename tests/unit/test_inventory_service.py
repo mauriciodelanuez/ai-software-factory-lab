@@ -111,3 +111,22 @@ def test_adjust_stock_can_restock_a_product_with_negative_available(session):
     adjusted = inventory.adjust_stock(session, product.id, 1)
 
     assert (adjusted.quantity, adjusted.reserved) == (5, 6)
+
+
+def test_adjust_stock_cannot_make_quantity_negative(session):
+    product = _create(session, quantity=5)
+
+    with pytest.raises(inventory.InsufficientStockError):
+        inventory.adjust_stock(session, product.id, -6)
+
+    session.expire_all()
+    assert inventory.get_product(session, product.id).quantity == 5
+
+
+def test_adjust_stock_can_remove_every_unit(session):
+    product = _create(session, quantity=5)
+
+    inventory.adjust_stock(session, product.id, -5)
+
+    session.expire_all()
+    assert inventory.get_product(session, product.id).quantity == 0
